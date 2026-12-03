@@ -1,1 +1,1 @@
-CREATE TABLE sistem_koperasi;
+CREATE DATABASE sistem_koperasi;
