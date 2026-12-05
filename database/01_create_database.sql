@@ -1,0 +1,1 @@
+CREATE TABLE sistem_koperasi;
