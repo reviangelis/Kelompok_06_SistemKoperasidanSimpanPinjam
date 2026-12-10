@@ -2,6 +2,70 @@
 -- Deskripsi: Workload inti dan pengukuran baseline kinerja
 
 -- W1: Daftar Rekening dan Saldo Simpanan Anggota Aktif
+-- SQL LANJUTAN
+-- 1. Join antara rekening_simpanan dengan anggota
+SELECT a.nama, rs.id_rekening_simpanan, js.kode_simpanan AS tipe, rs.saldo 
+FROM sbd.rekening_simpanan rs  
+LEFT JOIN sbd.anggota a ON rs.id_anggota = a.id_anggota
+LEFT JOIN sbd.jenis_simpanan js ON rs.id_jenis_simpanan = js.id_jenis_simpanan; 
+
+-- 2. CTE menghitung banyak transaksi yang tipe tarik pada setiap anggota
+WITH filter as (
+    SELECT id_rekening_simpanan, COUNT(id_transaksi_simpanan) banyak_transaksi
+    FROM sbd.transaksi_simpanan WHERE jenis_trx = 'TARIK'
+    GROUP BY id_rekening_simpanan
+) 
+SELECT a.nama, SUM(ts.banyak_transaksi) AS banyak_transaksi FROM filter ts
+LEFT JOIN sbd.rekening_simpanan rs ON ts.id_rekening_simpanan = rs.id_rekening_simpanan
+LEFT JOIN sbd.anggota a ON rs.id_anggota = a.id_anggota
+GROUP BY a.id_anggota, a.nama 
+ORDER BY a.id_anggota
+
+-- 3. Join untuk melihat anggota yang mengajukam pinjaman
+SELECT a.nama, p.pokok_pinjaman, p.tgl_pengajuan
+FROM sbd.pinjaman p
+LEFT JOIN sbd.anggota a ON p.id_anggota = a.id_anggota 
+
+-- 4. GROUP BY untuk mengelompokkan berapa banyak transaksi yang dilakukan dalam jenis tarik dan setor
+SELECT jenis_trx AS jenis_transaksi, COUNT(id_transaksi_simpanan) AS banyak_transaksi
+FROM transaksi_simpanan
+GROUP BY jenis_trx 
+
+-- 5. MIN & subquery untuk mencari anggota yang daftar paling lama
+SELECT nama, tgl_gabung
+FROM sbd.anggota
+WHERE tgl_gabung = (SELECT MIN(tgl_gabung) FROM sbd.anggota)
+
+-- 6. MIN MAX untuk melihat transaksi terbesar dan terkecil untuk jenis tarik dan setor
+SELECT jenis_trx, MIN(jumlah) AS paling_sedikit, MAX(jumlah) AS paling_banyak
+FROM sbd.transaksi_simpanan
+GROUP BY jenis_trx
+
+-- 7. CTE untuk melihat sudah berapa banyak transaksi petugas tagani
+WITH trx_petugas as (
+    SELECT id_pengguna, COUNT(id_transaksi_simpanan) banyak_transaksi
+    FROM sbd.transaksi_simpanan
+    GROUP BY id_pengguna
+)
+SELECT p.nama, p.role, banyak_transaksi
+FROM trx_petugas tp 
+LEFT JOIN sbd.pengguna p ON tp.id_pengguna = p.id_pengguna
+
+-- 8. JOIN digunakan untuk melihat jumlah setor pada tiap anggota
+SELECT a.nama, SUM(ts.jumlah) AS jumlah_setor
+FROM sbd.transaksi_simpanan ts
+LEFT JOIN sbd.rekening_simpanan rs ON ts.id_rekening_simpanan = rs.id_rekening_simpanan
+LEFT JOIN sbd.anggota a ON rs.id_anggota = a.id_anggota
+WHERE ts.jenis_trx = 'SETOR'
+GROUP BY a.id_anggota
+
+-- 9. JOIN untuk melihat banyak transaksi untuk tiap tipe kas
+SELECT ka.nama_akun, COUNT(ts.id_transaksi_simpanan) AS banyak_transaksi
+FROM sbd.transaksi_simpanan ts
+LEFT JOIN sbd.kas_akun ka ON ts.id_kas = ka.id_kas
+GROUP BY ka.id_kas  
+
+-- 10. JOIN untuk melihat setiap pemilik dari rekening simpanan
 SELECT 
     a.no_anggota,
     a.nama AS nama_anggota,
