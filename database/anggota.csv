@@ -1,0 +1,4 @@
+id_anggota,no_anggota,nama,nik,alamat,no_hp,status_anggota,tgl_gabung
+1,KOP-001,Siti Santoso,1272011001900001,Jl. Merdeka No. 12,081234567809,AKTIF,2026-01-05
+2,KOP-002,Lastri Aminah,1272025505920002,Jl. Sudirman No. 45,081234567812,AKTIF,2026-01-10
+3,KOP-003,Asri Wijaya,1272031208880003,Jl. Melati No. 8,081234567815,AKTIF,2025-06-15

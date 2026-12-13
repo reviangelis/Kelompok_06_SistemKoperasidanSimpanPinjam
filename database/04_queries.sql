@@ -78,6 +78,32 @@ JOIN sbd.jenis_simpanan js ON rs.id_jenis_simpanan = js.id_jenis_simpanan
 WHERE a.status_anggota = 'AKTIF'
 ORDER BY a.no_anggota, js.id_jenis_simpanan;
 
+-- Window Function
+-- 1. Menggunakan OVER untuk menampilkan transaksi yang dilakukan serta saldo terbaru setelah transaksi dilakukan
+SELECT id_transaksi_simpanan, id_rekening_simpanan, tanggal_trx, jenis_trx, jumlah, SUM (
+    CASE 
+        WHEN jenis_trx = 'SETOR' THEN jumlah
+        WHEN jenis_trx = 'TARIK' THEN -jumlah  
+        ELSE  0
+    END
+) OVER (
+    PARTITION BY id_rekening_simpanan
+    ORDER BY tanggal_trx ASC, id_transaksi_simpanan ASC
+) AS saldo_terbaru
+FROM sbd.transaksi_simpanan
+
+-- 2. OVER digunakan untuk menampilkan rata - rata dari transaksi yang dilakukan pada tiap rekening sambil menampilkan banyak yang disetor
+SELECT id_rekening_simpanan, jumlah, AVG(jumlah) OVER(PARTITION BY id_rekening_simpanan) rata_setor
+FROM sbd.transaksi_simpanan 
+WHERE jenis_trx = 'SETOR'
+ODER BY id_rekening_simpanan
+
+-- 3. Menggunakan RANK() untuk mengurutkan transaksi yang paling besar pada rentang tanggal tertentu
+SELECT id_transaksi_simpanan, id_rekening_simpanan, tanggal_trx, jumlah, RANK() OVER(ORDER BY jumlah DESC) peringkat
+FROM sbd.transaksi_simpanan 
+WHERE tanggal_trx <= '2026-02-10' 
+ORDER BY tanggal_trx, id_rekening_simpanan
+
 -- W2: Transaksi Bisnis Atomik Setoran Simpanan Sukarela
 BEGIN;
 

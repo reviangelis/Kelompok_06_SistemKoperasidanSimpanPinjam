@@ -27,3 +27,17 @@ BEGIN;
 INSERT INTO sbd.transaksi_simpanan (id_transaksi_simpanan, id_rekening_simpanan, id_kas, id_pengguna, jenis_trx, jumlah, tanggal_trx)
 VALUES (101, 1, 1, 2, 'SETOR', 0.00, CURRENT_DATE);
 ROLLBACK;
+
+-- Simulasi Concurency dengan deadlock
+-- 1. Koneksi A && B (dilakukan bergantian)
+BEGIN;
+-- 2. Koneksi A
+UPDATE sbd.jadwal_angsuran SET status_bayar = status_bayar WHERE id_jadwal = 1;
+-- 3. Koneksi B
+UPDATE sbd.pinjaman SET status_pinjaman = status_pinjaman WHERE id_pinjaman = 1;
+-- 4. Koneksi A
+UPDATE sbd.pinjaman SET status_pinjaman = status_pinjaman WHERE id_pinjaman = 1;
+-- 5. Koneksi B
+UPDATE sbd.jadwal_angsuran SET status_bayar = status_bayar WHERE id_jadwal = 1;
+-- 6. Koneksi A & B
+ROLLBACK;

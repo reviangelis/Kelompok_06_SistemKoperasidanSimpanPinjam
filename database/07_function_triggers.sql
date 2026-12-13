@@ -60,3 +60,70 @@ CREATE TRIGGER trg_validasi_pengajuan_pinjaman
 BEFORE INSERT ON sbd.pinjaman
 FOR EACH ROW
 EXECUTE FUNCTION sbd.fn_validasi_pengajuan_pinjaman();
+
+-- AUDIT TRAIL
+CREATE TABLE  IF NOT EXISTS sbd.audit_log (
+    id_audit BIGSERIAL PRIMARY KEY,
+    schema_nama VARCHAR(64) NOT NULL,
+    table_nama VARCHAR(64) NOT NULL,
+    operation VARCHAR(10) NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
+    changed_by TEXT NOT NULL DEFAULT CURRENT_USER,
+    changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    old_data JSONB,
+    new_data JSONB
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_table_time
+ON sbd.audit_log (table_nama, changed_at DESC);
+
+CREATE OR REPLACE FUNCTION sbd.fn_audit_log()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO sbd.audit_log (
+            schema_nama, table_nama, operation, changed_by, changed_at, old_data, new_data
+        )
+        VALUES (
+            TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP, CURRENT_USER, NOW(), NULL, to_jsonb(NEW)
+        );
+        RETURN NEW;
+
+    ELSIF TG_OP = 'UPDATE' THEN
+        INSERT INTO sbd.audit_log (
+            schema_nama, table_nama, operation, changed_by, changed_at, old_data, new_data
+        )
+        VALUES (
+            TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP, CURRENT_USER, NOW(), to_jsonb(OLD), to_jsonb(NEW)
+        );
+        RETURN NEW;
+
+    ELSIF TG_OP = 'DELETE' THEN
+        INSERT INTO sbd.audit_log (
+            schema_nama, table_nama, operation, changed_by, changed_at, old_data, new_data
+        )
+        VALUES (
+            TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP, CURRENT_USER, NOW(), to_jsonb(OLD), NULL
+        );
+        RETURN OLD;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_audit_anggota ON sbd.anggota;
+CREATE TRIGGER trg_audit_anggota
+AFTER INSERT OR UPDATE OR DELETE ON sbd.anggota
+FOR EACH ROW
+EXECUTE FUNCTION sbd.fn_audit_log();
+
+DROP TRIGGER IF EXISTS trg_audit_pinjaman ON sbd.pinjaman;
+CREATE TRIGGER trg_audit_pinjaman
+AFTER INSERT OR UPDATE OR DELETE ON sbd.pinjaman
+FOR EACH ROW
+EXECUTE FUNCTION sbd.fn_audit_log();
+
+-- cek audit trail
+SELECT id_audit, table_nama, operation, changed_by, changed_at, old_data, new_data
+FROM sbd.audit_log
+ORDER BY id_audit DESC;
