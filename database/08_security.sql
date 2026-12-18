@@ -52,6 +52,12 @@ FROM PUBLIC;
 -- 3. MEMBERSIHKAN PRIVILEGE ROLE SEBELUMNYA
 -- =====================================================
 
+REVOKE ALL ON SCHEMA sbd
+FROM
+    role_koperasi_admin,
+    role_koperasi_pengurus,
+    role_koperasi_kasir;
+
 REVOKE ALL ON ALL TABLES
 IN SCHEMA sbd
 FROM
@@ -91,7 +97,7 @@ GRANT USAGE ON SCHEMA sbd
 TO role_koperasi_pengurus;
 
 -- Mengelola anggota, jenis simpanan,
--- pengajuan pinjaman dan jadwal angsuran
+-- pinjaman dan jadwal angsuran
 
 GRANT SELECT, INSERT, UPDATE
 ON sbd.anggota,
@@ -100,7 +106,7 @@ ON sbd.anggota,
    sbd.jadwal_angsuran
 TO role_koperasi_pengurus;
 
--- Melihat data transaksi dan saldo
+-- Melihat data kas dan transaksi
 
 GRANT SELECT
 ON sbd.kas_akun,
@@ -123,16 +129,18 @@ GRANT SELECT
 ON sbd.anggota,
    sbd.jenis_simpanan,
    sbd.pinjaman,
-   sbd.jadwal_angsuran
+   sbd.jadwal_angsuran,
+   sbd.kas_akun,
+   sbd.rekening_simpanan
 TO role_koperasi_kasir;
 
 -- Mencatat transaksi simpanan dan pembayaran
+-- Kasir hanya boleh menambahkan transaksi,
+-- tidak boleh mengubah atau menghapus data transaksi.
 
-GRANT SELECT, INSERT, UPDATE
-ON sbd.rekening_simpanan,
-   sbd.transaksi_simpanan,
-   sbd.pembayaran_angsuran,
-   sbd.kas_akun
+GRANT INSERT
+ON sbd.transaksi_simpanan,
+   sbd.pembayaran_angsuran
 TO role_koperasi_kasir;
 
 
