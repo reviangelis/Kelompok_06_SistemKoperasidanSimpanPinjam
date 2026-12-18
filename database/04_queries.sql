@@ -96,7 +96,7 @@ FROM sbd.transaksi_simpanan
 SELECT id_rekening_simpanan, jumlah, AVG(jumlah) OVER(PARTITION BY id_rekening_simpanan) rata_setor
 FROM sbd.transaksi_simpanan 
 WHERE jenis_trx = 'SETOR'
-ODER BY id_rekening_simpanan
+ORDER BY id_rekening_simpanan
 
 -- 3. Menggunakan RANK() untuk mengurutkan transaksi yang paling besar pada rentang tanggal tertentu
 SELECT id_transaksi_simpanan, id_rekening_simpanan, tanggal_trx, jumlah, RANK() OVER(ORDER BY jumlah DESC) peringkat
