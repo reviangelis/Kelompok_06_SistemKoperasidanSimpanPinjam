@@ -17,7 +17,7 @@ ON CONFLICT (id_pengguna) DO NOTHING;
 
 -- Seed Kas Akun
 INSERT INTO sbd.kas_akun (id_kas, nama_akun, jenis_kas, saldo_awal, saldo_berjalan) VALUES
-(1, 'Kas Tunai Kantor',  'TUNAI', 10000000.00, 11250000.00),
+(1, 'Kas Tunai Kantor',  'TUNAI', 10000000.00, 11500000.00),
 (2, 'Bank BRI Koperasi', 'BANK',  50000000.00, 48030000.00)
 ON CONFLICT (id_kas) DO NOTHING;
 
