@@ -131,23 +131,8 @@ FROM sbd.pinjaman
 GROUP BY status_pinjaman
 ORDER BY jumlah_pinjaman DESC;
 
--- Pengukuran Baseline Kinerja (1x warm-up + 5x pengukuran)
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT 
-    rs.id_anggota,
-    ts.jenis_trx,
-    COUNT(*) AS frekuensi_trx,
-    SUM(ts.jumlah) AS total_nominal
-FROM sbd.transaksi_simpanan ts
-JOIN sbd.rekening_simpanan rs ON ts.id_rekening_simpanan = rs.id_rekening_simpanan
-WHERE ts.tanggal_trx BETWEEN '2026-03-01' AND '2026-08-31'
-  AND ts.jenis_trx = 'SETOR'
-GROUP BY rs.id_anggota, ts.jenis_trx
-ORDER BY total_nominal DESC;
 
--- ------------------------------------------------------------
 -- Identifikasi Slow Query & Performance Baseline (schema: sbd)
--- ------------------------------------------------------------
 
 -- 1. Cek statistik akses tabel dari pg_stat_user_tables
 SELECT 
@@ -174,6 +159,7 @@ WHERE ts.tanggal_trx BETWEEN '2026-03-01' AND '2026-08-31'
   AND ts.jenis_trx = 'SETOR'
 GROUP BY rs.id_anggota, ts.jenis_trx
 ORDER BY total_nominal DESC;
+
 
 /*
 Alasan slow query #1:
