@@ -144,3 +144,70 @@ WHERE ts.tanggal_trx BETWEEN '2026-03-01' AND '2026-08-31'
   AND ts.jenis_trx = 'SETOR'
 GROUP BY rs.id_anggota, ts.jenis_trx
 ORDER BY total_nominal DESC;
+
+-- ------------------------------------------------------------
+-- Identifikasi Slow Query & Performance Baseline (schema: sbd)
+-- ------------------------------------------------------------
+
+-- 1. Cek statistik akses tabel dari pg_stat_user_tables
+SELECT 
+    relname AS nama_tabel,
+    seq_scan,
+    seq_tup_read,
+    idx_scan,
+    idx_tup_fetch,
+    n_live_tup AS estimasi_baris
+FROM pg_stat_user_tables
+WHERE schemaname = 'sbd'
+ORDER BY seq_tup_read DESC;
+
+-- 2. Slow Query #1: Agregasi transaksi simpanan per anggota dengan filter tanggal & jenis
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT 
+    rs.id_anggota,
+    ts.jenis_trx,
+    COUNT(*) AS frekuensi_trx,
+    SUM(ts.jumlah) AS total_nominal
+FROM sbd.transaksi_simpanan ts
+JOIN sbd.rekening_simpanan rs ON ts.id_rekening_simpanan = rs.id_rekening_simpanan
+WHERE ts.tanggal_trx BETWEEN '2026-03-01' AND '2026-08-31'
+  AND ts.jenis_trx = 'SETOR'
+GROUP BY rs.id_anggota, ts.jenis_trx
+ORDER BY total_nominal DESC;
+
+/*
+Alasan slow query #1:
+- Dari pg_stat_user_tables, tabel sbd.transaksi_simpanan punya jumlah baris
+  (n_live_tup) dan seq_tup_read paling besar dibanding tabel lain (5.000+ baris).
+- Query ini melakukan filter rentang tanggal dan jenis_trx = 'SETOR', lalu JOIN
+  ke rekening_simpanan, agregasi GROUP BY (COUNT, SUM), dan pengurutan ORDER BY.
+- Tanpa index komposit pada (jenis_trx, tanggal_trx, id_rekening_simpanan),
+  PostgreSQL harus melakukan Seq Scan (membaca semua baris satu per satu) sebelum
+  memfilter dan mengelompokkan data.
+*/
+
+-- 3. Slow Query #2: Join 4 tabel untuk riwayat mutasi lengkap per anggota
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT
+    a.no_anggota,
+    a.nama,
+    js.nama_simpanan,
+    ts.jenis_trx,
+    ts.jumlah,
+    ts.tanggal_trx
+FROM sbd.transaksi_simpanan ts
+JOIN sbd.rekening_simpanan rs ON ts.id_rekening_simpanan = rs.id_rekening_simpanan
+JOIN sbd.anggota a ON rs.id_anggota = a.id_anggota
+JOIN sbd.jenis_simpanan js ON rs.id_jenis_simpanan = js.id_jenis_simpanan
+WHERE ts.tanggal_trx >= '2026-01-01'
+ORDER BY ts.tanggal_trx DESC, ts.jumlah DESC;
+
+/*
+Alasan slow query #2:
+- Menggabungkan 4 tabel sekaligus dari tabel terbesar (transaksi_simpanan)
+  tanpa batas LIMIT, sehingga seluruh 5.000+ baris harus diproses.
+- Filter tanggal >= '2026-01-01' mencakup hampir semua data, sehingga optimizer
+  cenderung tetap memilih Seq Scan daripada index scan.
+- Ada pengurutan ganda (ORDER BY tanggal_trx DESC, jumlah DESC) pada hasil join
+  yang membutuhkan proses Sort tambahan sebelum hasil ditampilkan.
+*/
